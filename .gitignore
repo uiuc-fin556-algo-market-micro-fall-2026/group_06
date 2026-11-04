@@ -10,3 +10,11 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Python environments and generated local caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.pip-cache/

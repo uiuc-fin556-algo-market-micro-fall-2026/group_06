@@ -1,5 +1,50 @@
 {
-  "folders": [
-    { "path": "." }
-  ]
+  "folders": [{ "path": "." }],
+  "settings": {
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "python.testing.unittestEnabled": true,
+    "python.testing.pytestEnabled": false,
+    "python.testing.unittestArgs": ["-v", "-s", "tests", "-p", "test_*.py"]
+  },
+  "extensions": {
+    "recommendations": ["ms-python.python", "ms-python.debugpy"]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Prepare stock data",
+        "type": "process",
+        "command": "${workspaceFolder}/.venv/bin/python",
+        "windows": { "command": "${workspaceFolder}/.venv/Scripts/python.exe" },
+        "args": ["prepare_data.py"],
+        "options": { "cwd": "${workspaceFolder}" },
+        "group": { "kind": "build", "isDefault": true },
+        "problemMatcher": []
+      },
+      {
+        "label": "Test data preparation",
+        "type": "process",
+        "command": "${workspaceFolder}/.venv/bin/python",
+        "windows": { "command": "${workspaceFolder}/.venv/Scripts/python.exe" },
+        "args": ["-m", "unittest", "discover", "-s", "tests", "-v"],
+        "options": { "cwd": "${workspaceFolder}" },
+        "group": "test",
+        "problemMatcher": []
+      }
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Prepare stock data",
+        "type": "debugpy",
+        "request": "launch",
+        "program": "${workspaceFolder}/prepare_data.py",
+        "cwd": "${workspaceFolder}",
+        "console": "integratedTerminal"
+      }
+    ]
+  }
 }

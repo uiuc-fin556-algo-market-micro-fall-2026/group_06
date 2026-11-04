@@ -1,0 +1,107 @@
+{
+  "source_file": "data.csv",
+  "source_sha256": "3838f452dad079053884d0785c4db1073ca17b2b5388049441ec283ef6964737",
+  "source_unchanged": true,
+  "daily_rows": 30432,
+  "securities": 12,
+  "observed_dates": 2536,
+  "observed_months": 121,
+  "date_start": "2015-12-01",
+  "date_end": "2025-12-31",
+  "duplicate_security_dates": 0,
+  "missing_required_values": 0,
+  "shared_dates_aligned": true,
+  "exchange_calendar_verified": false,
+  "market_return_conflicts": 0,
+  "nonunit_daily_price_factors": 7,
+  "return_missing_flags": {
+    "NA": 30432
+  },
+  "optional_missing_values": {
+    "distribution_dividend": 30100,
+    "distribution_price_factor": 30093
+  },
+  "security_mapping": [
+    {
+      "permno": "10107",
+      "ticker": "MSFT"
+    },
+    {
+      "permno": "14593",
+      "ticker": "AAPL"
+    },
+    {
+      "permno": "43449",
+      "ticker": "MCD"
+    },
+    {
+      "permno": "55976",
+      "ticker": "WMT"
+    },
+    {
+      "permno": "57665",
+      "ticker": "NKE"
+    },
+    {
+      "permno": "61241",
+      "ticker": "AMD"
+    },
+    {
+      "permno": "75510",
+      "ticker": "ADBE"
+    },
+    {
+      "permno": "77702",
+      "ticker": "SBUX"
+    },
+    {
+      "permno": "84788",
+      "ticker": "AMZN"
+    },
+    {
+      "permno": "86580",
+      "ticker": "NVDA"
+    },
+    {
+      "permno": "87055",
+      "ticker": "COST"
+    },
+    {
+      "permno": "90319",
+      "ticker": "GOOGL"
+    }
+  ],
+  "outputs": {
+    "daily.csv": {
+      "rows": 30432,
+      "columns": 25
+    },
+    "returns_daily.csv": {
+      "rows": 2536,
+      "columns": 13
+    },
+    "monthly.csv": {
+      "rows": 1452,
+      "columns": 11
+    },
+    "returns_monthly.csv": {
+      "rows": 121,
+      "columns": 13
+    },
+    "market_daily.csv": {
+      "rows": 2536,
+      "columns": 2
+    },
+    "market_monthly.csv": {
+      "rows": 121,
+      "columns": 5
+    }
+  },
+  "conventions": {
+    "stock_returns": "Total returns including ordinary cash dividends; decimal units.",
+    "market_returns": "S&P 500 price returns excluding dividends; decimal units.",
+    "market_cap": "Thousands of US dollars.",
+    "monthly_coverage": "Observed dates only; complete exchange months are not independently verified.",
+    "missing_data": "Optional distribution blanks stay blank; required missing values stop processing."
+  }
+}
