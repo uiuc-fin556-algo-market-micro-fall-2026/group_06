@@ -16,6 +16,15 @@ task, and a debug configuration.
 - If VS Code has a previously selected interpreter, run **Python: Select Interpreter**
   and choose `.venv/Scripts/python.exe` on Windows.
 
+On Windows, new project terminals put `.venv/Scripts` first on PATH and set
+VIRTUAL_ENV directly. Automatic activation scripts are disabled, so no PowerShell
+execution-policy change is required. The workspace also clears inherited PSModulePath
+for new terminals, allowing Windows PowerShell to discover its own compatible modules.
+
+If an old terminal shows `Unable to load PSReadLine`, create a new terminal after
+loading this workspace. Existing terminals retain their original environment.
+The interpreter must point to `.venv/Scripts/python.exe`, not the `.venv` directory.
+
 The Python and Python Debugger extensions are recommended by the workspace.
 
 ### Terminal commands
@@ -35,7 +44,8 @@ python -m venv .venv
 .\.venv\Scripts\python.exe prepare_data.py
 ```
 
-On macOS or Linux, use `.venv/bin/python` instead of `.venv/Scripts/python.exe`.
+On macOS or Linux, use `.venv/bin/python` instead of `.venv/Scripts/python.exe` and
+select that executable with **Python: Select Interpreter**.
 The script also accepts custom input and output paths:
 
 ```powershell
