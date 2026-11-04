@@ -1,0 +1,12 @@
+# Local credentials and environment settings
+.env
+.env.*
+!.env.example
+
+# Editor-local settings
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
