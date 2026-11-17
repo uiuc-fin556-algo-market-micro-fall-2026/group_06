@@ -1,5 +1,6 @@
 """Read the daily stock CSV and calculate trailing indicators."""
 from io import BytesIO
+import os
 from pathlib import Path
 
 import numpy as np
@@ -8,14 +9,21 @@ import pandas as pd
 COLUMNS = {
     "Ticker": "ticker", "DlyCalDt": "date", "DlyOpen": "open",
     "DlyHigh": "high", "DlyLow": "low", "DlyClose": "close",
-    "DlyVol": "volume", "DlyRet": "return", "sprtrn": "market_return",
+    "DlyVol": "volume", "sprtrn": "market_return", "Split": "split",
 }
 
 
-def stock_path(folder):
-    local = Path(folder) / "data/stocks.csv"
-    shared = Path(folder).parent / "data.csv"
-    return local if local.is_file() or not shared.is_file() else shared
+def project_path(folder):
+    local = Path(folder) / "data/project-path.txt"
+    value = os.environ.get("FIN556_PROJECT_PATH")
+    return Path(value or (local.read_text().strip() if local.is_file() else Path(folder).parent)).expanduser()
+
+
+def stock_path(folder, project=None):
+    project = Path(project) if project is not None else project_path(folder)
+    candidates = [project / "data/data_dashboard/data_preML.csv", project / "data.csv",
+                  Path(folder) / "data/stocks.csv"]
+    return next((p for p in candidates if p.is_file()), candidates[0])
 
 
 def fingerprint(path):
@@ -29,14 +37,21 @@ def fingerprint(path):
 def load_stocks(path):
     try:
         source = BytesIO(path) if isinstance(path, bytes) else Path(path).expanduser()
-        raw = pd.read_csv(source, keep_default_na=False)
+        wanted = set(COLUMNS) | {"DlyRet", "RET_1"}
+        raw = pd.read_csv(source, usecols=lambda c: c in wanted, keep_default_na=False)
     except (OSError, ValueError, UnicodeError) as error:
         raise ValueError("Cannot read the stock CSV. Check the path in Data settings.") from error
-    required = {"Ticker", "DlyCalDt", "DlyClose", "DlyRet", "sprtrn"}
+    required = {"Ticker", "DlyCalDt", "DlyClose", "sprtrn"}
     missing = sorted(required - set(raw.columns))
     if missing:
         raise ValueError("Missing stock columns: " + ", ".join(missing))
+    return_column = "DlyRet" if "DlyRet" in raw else "RET_1"
+    if return_column not in raw:
+        raise ValueError("The stock CSV needs DlyRet or RET_1 returns.")
     df = raw.reindex(columns=COLUMNS).rename(columns=COLUMNS)
+    df["return"] = raw[return_column]
+    if "Split" not in raw:
+        df = df.drop(columns="split")
     df["ticker"] = df.ticker.astype("string").str.strip().str.upper()
     df["date"] = pd.to_datetime(df.date, errors="coerce", format="mixed", utc=True).dt.tz_localize(None).dt.normalize()
     if df.empty or df.date.isna().any() or df.ticker.isna().any() or df.ticker.eq("").any():
@@ -67,7 +82,33 @@ def load_stocks(path):
     audit = {"Rows": len(df), "Stocks": df.ticker.nunique(), "Trading dates": df.date.nunique(),
              "Duplicate stock/date rows": 0, "Invalid candles hidden": int(invalid_candles.sum()),
              "Price/return differences over 10 percentage points": int(differences.sum())}
+    df.attrs["return_column"] = return_column
+    df.attrs["price_basis"] = "split-adjusted" if return_column == "RET_1" else "as supplied"
     return df, audit
+
+
+def sectors(project):
+    names = {"Tech": "Technology", "Consumption": "Consumer", "Finance": "Finance",
+             "Energy": "Energy", "Utilities": "Utilities"}
+    members = {}
+    for suffix, name in names.items():
+        path = Path(project) / f"data/data_dashboard/data_preML_{suffix}.csv"
+        if path.is_file():
+            members[name] = sorted(pd.read_csv(path, usecols=["Ticker"]).Ticker.unique())
+    return members
+
+
+def buy_hold(df, members, expected_days, first_date, last_date):
+    selected = df[df.ticker.isin(members) & df.date.between(pd.Timestamp(first_date), pd.Timestamp(last_date))]
+    prices = selected.pivot(index="date", columns="ticker", values="close")
+    if len(prices) != expected_days or set(prices) != set(members) or prices.isna().any().any():
+        raise ValueError("Stock dates do not match the saved backtest; benchmark omitted.")
+    if prices.index[0] != pd.Timestamp(first_date) or prices.index[-1] != pd.Timestamp(last_date):
+        raise ValueError("Benchmark start or end date differs from the saved backtest.")
+    wealth = prices.div(prices.iloc[0]).mean(axis=1)
+    returns = wealth.pct_change(fill_method=None)
+    returns.iloc[0] = 0  # The notebook's benchmark starts at the first observed close.
+    return returns
 
 
 def comparison(df, tickers, start, end, benchmark=True):

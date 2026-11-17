@@ -42,7 +42,7 @@ def price(frame, ticker, kind, averages):
     for average in averages:
         figure.add_trace(go.Scatter(x=frame.date, y=frame[average], name=average, mode="lines", line_width=1.2))
     style(figure, f"{ticker} · Share price", height=440)
-    figure.update_yaxes(title="USD · prices as supplied")
+    figure.update_yaxes(title="USD · " + frame.attrs.get("price_basis", "prices as supplied"))
     return figure
 
 
@@ -50,6 +50,16 @@ def bars(series, title, percent=False, height=250):
     figure = go.Figure(go.Bar(x=series.index, y=series,
                              marker_color=np.where(series.ge(0), COLORS[0], COLORS[4])))
     return style(figure, title, percent, height)
+
+
+def model_returns(series):
+    figure = go.Figure(go.Bar(x=series.index, y=series.values,
+                             marker_color=[COLORS[3] if "Buy and hold" in str(name) else COLORS[0] for name in series.index],
+                             text=[f"{value:.1%}" for value in series.values], textposition="outside"))
+    style(figure, "Total return · final test period", percent=True, height=360)
+    figure.update_layout(showlegend=False)
+    figure.update_yaxes(rangemode="tozero")
+    return figure
 
 
 def distribution(frame):
