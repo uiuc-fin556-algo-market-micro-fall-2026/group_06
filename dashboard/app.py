@@ -114,7 +114,7 @@ def overview():
                    (" Buy and hold is recomputed from the same nine stocks." if reference is not None else ""))
         st.info("LightGBM allows a 3% entry gap; the other runs use 2.5%. Differences reflect both the model and its run settings.")
     else:
-        st.info("Open Settings and choose the team project folder to load its saved notebook results.")
+        st.info("Open Data files and choose the team project folder to load its saved notebook results.")
     with st.expander("About this project"):
         st.write("Historical data → features → model-based factor selection → trading signals → backtests. A backtest simulates what those decisions would have earned on past dates.")
         st.write("The current data has 45 stocks in five sectors. The four saved model runs cover nine technology stocks. Training uses 2015–2021, validation uses 2022–2023, and the final test uses 2024–2025.")
@@ -125,7 +125,7 @@ def stock_page():
     st.title("Stocks")
     st.write("Choose one stock to see its price, or several to compare their returns.")
     if stocks is None:
-        st.info("Choose your stock CSV in Settings to get started.")
+        st.info("Choose your stock CSV in Data files to get started.")
         return
     sector = st.selectbox("Sector", ["All stocks", *sorted(sectors)], key="sector")
     options = sorted(stocks.ticker.unique())
@@ -206,12 +206,25 @@ def daily_results():
 
 def backtest_page():
     st.title("Backtests")
-    if exports and (not runs or st.radio("Results", ["Saved notebooks", "Daily CSVs"], horizontal=True) == "Daily CSVs"):
-        daily_results()
-        return
     if not runs:
-        st.info("No saved results found. Choose the team project folder in Settings, or add daily exports to backtests/.")
+        if exports:
+            daily_results()
+        else:
+            st.info("No saved runs found. Choose the team project folder in Data files.")
         return
+    st.write("Choose a model. Its best exit parameters are found automatically.")
+    model = st.selectbox("Model", [r.model for r in runs], key="model")
+    record = next(r for r in runs if r.model == model)
+    import tuning_ui
+    tuning_ui.render(project, record)
+    with st.expander("Original notebook results"):
+        original_results(record)
+    if exports:
+        with st.expander("Daily CSV results"):
+            daily_results()
+
+
+def original_results(record):
     period = st.radio("Period", ["Test", "Validation"], horizontal=True, key="period")
     years = "2024–2025" if period == "Test" else "2022–2023"
     st.caption(f"{period} {years} · nine technology stocks · simulated results from the saved notebooks.")
@@ -220,8 +233,7 @@ def backtest_page():
     if reference is not None:
         summary.loc["Buy and hold"] = reference
     table(summary)
-    model = st.selectbox("Model", [r.model for r in runs], key="model")
-    record = next(r for r in runs if r.model == model)
+    model = record.model
     row = summary.loc[model]
     cards([("Total return", number(row["Total return"], True)), ("Max drawdown", number(row["Max drawdown"], True)),
            ("Sharpe", number(row.Sharpe)), ("Trades", f"{int(row.Trades):,}")])
@@ -249,7 +261,7 @@ with st.sidebar:
     st.markdown('<p class="brand">Trading Research</p><p class="muted">University of Illinois</p>', unsafe_allow_html=True)
     page = st.radio("Pages", ["Overview", "Stocks", "Backtests"], label_visibility="collapsed", key="page")
     st.divider()
-    with st.expander("Settings"):
+    with st.expander("Data files"):
         project = Path(st.text_input("Project folder", str(market.project_path(ROOT)), key="project")).expanduser()
         if st.session_state.get("stock_project") != str(project):
             st.session_state.pop("stock_path", None)
